@@ -138,7 +138,8 @@
       box.innerHTML =
         '<h3 class="app-dialog-title">' + esc(opts.title || 'Introdueix un valor') + '</h3>' +
         '<label class="app-dialog-msg" for="appDialogInput">' + esc(message) + '</label>' +
-        '<input id="appDialogInput" class="app-dialog-input" type="' + esc(opts.type || 'text') + '" placeholder="' + esc(opts.placeholder || '') + '">' +
+        '<input id="appDialogInput" class="app-dialog-input" type="' + esc(opts.type || 'text') + '" placeholder="' + esc(opts.placeholder || '') + '"' + (opts.suggestions && opts.suggestions.length ? ' list="appDialogList" autocomplete="off"' : '') + '>' +
+        (opts.suggestions && opts.suggestions.length ? '<datalist id="appDialogList">' + opts.suggestions.map(x => '<option value="' + esc(x) + '"></option>').join('') + '</datalist>' : '') +
         '<div class="app-dialog-actions">' +
           '<button type="button" class="btn btn-ghost" data-act="no">Cancel·lar</button>' +
           '<button type="button" class="btn btn-primary" data-act="yes">' + esc(opts.okText || 'Acceptar') + '</button>' +

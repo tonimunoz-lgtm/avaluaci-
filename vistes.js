@@ -415,7 +415,7 @@ async function renderResum() {
 /* ------------------------------------------------------------ filtre d'activitat */
 function fillActFilter() {
   const sel = $('actFilter'); if (!sel) return;
-  const ths = [...document.querySelectorAll('#notesThead th')];
+  const ths = [...document.querySelectorAll('#notesThead tr.act-row th')];
   const prev = sel.value;
   sel.innerHTML = '<option value="">Totes les activitats</option>' +
     ths.slice(1, -1).map((t, i) => `<option value="${i + 1}">${esc((t.querySelector('span:not(.lock-icon)')?.textContent || t.textContent).trim())}</option>`).join('');
@@ -424,8 +424,9 @@ function fillActFilter() {
 }
 function applyActFilter() {
   const v = $('actFilter')?.value || '';
-  const last = document.querySelectorAll('#notesThead th').length - 1;
+  const last = document.querySelectorAll('#notesThead tr.act-row th').length - 1;
   document.querySelectorAll('#notesTable tr').forEach(tr => {
+    if (tr.classList.contains('grp-row')) { tr.style.display = v ? 'none' : ''; return; }   // amb filtre actiu, es plega la fila de subcategories
     [...tr.children].forEach((cell, i) => {
       cell.style.display = (v && i !== 0 && i !== last && String(i) !== v) ? 'none' : '';
     });

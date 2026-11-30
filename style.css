@@ -951,3 +951,27 @@ body #weightedInputs .w-pct input { width: 5.6rem !important; padding: .3rem .6r
 .dark .lliu-btn { background: #1f2937; border-color: #4b5563; }
 .dark .lliu-btn[data-lliu="ok"] { background: #14532d; color: #bbf7d0; }
 .dark .lliu-btn[data-lliu="no"] { background: #7f1d1d; color: #fecaca; }
+
+/* Subcategories: fila de grup sobre les activitats */
+#notesTable thead tr.grp-row th { background: #ebe5ff; color: var(--c-primary-dark, #4c1d95); font-size: .78rem; font-weight: 800; letter-spacing: .02em; padding: .35rem .5rem; border-bottom: 2px solid #c9bcff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#notesTable thead tr.grp-row th.grp-empty { background: transparent; border-bottom-color: transparent; }
+#notesTable thead tr.grp-row th:first-child, #notesTable thead tr.grp-row th:last-child { background: #f4f1ff; border-bottom-color: transparent; }
+.dark #notesTable thead tr.grp-row th { background: #312e5a; color: #ddd6fe; border-bottom-color: #5b4fc2; }
+@media (min-width: 861px) {
+  #notesTable thead tr.grp-row th { top: 0; }
+  #notesTable thead tr.act-row th { top: var(--grp-h, 0px); }
+}
+
+/* colors de subcategoria */
+.sc-0 { --sc-bg:#dbeafe; --sc-fg:#1e40af; --sc-bd:#60a5fa; --sc-tint:#eff6ff; }
+.sc-1 { --sc-bg:#dcfce7; --sc-fg:#166534; --sc-bd:#4ade80; --sc-tint:#f0fdf4; }
+.sc-2 { --sc-bg:#fef3c7; --sc-fg:#92400e; --sc-bd:#fbbf24; --sc-tint:#fffbeb; }
+.sc-3 { --sc-bg:#fce7f3; --sc-fg:#9d174d; --sc-bd:#f472b6; --sc-tint:#fdf2f8; }
+.sc-4 { --sc-bg:#ede9fe; --sc-fg:#5b21b6; --sc-bd:#a78bfa; --sc-tint:#f5f3ff; }
+.sc-5 { --sc-bg:#ffedd5; --sc-fg:#9a3412; --sc-bd:#fb923c; --sc-tint:#fff7ed; }
+.sc-6 { --sc-bg:#cffafe; --sc-fg:#155e75; --sc-bd:#22d3ee; --sc-tint:#ecfeff; }
+.sc-7 { --sc-bg:#fee2e2; --sc-fg:#991b1b; --sc-bd:#f87171; --sc-tint:#fef2f2; }
+#notesTable thead tr.grp-row th[class*="sc-"] { background: var(--sc-bg); color: var(--sc-fg); border-bottom: 3px solid var(--sc-bd); }
+#notesTable thead tr.act-row th.sc-act { background: var(--sc-tint); border-top: 3px solid var(--sc-bd); }
+.dark #notesTable thead tr.grp-row th[class*="sc-"] { background: var(--sc-fg); color: var(--sc-bg); }
+.dark #notesTable thead tr.act-row th.sc-act { background: #1f2937; }

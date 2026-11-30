@@ -656,7 +656,7 @@ function isActivityLocked(activityId) {
   if (formulasRow) {
     // Trobar la posició de la columna
     const thead = document.getElementById('notesThead');
-    const allThs = thead ? [...thead.querySelectorAll('tr:first-child th')] : [];
+    const allThs = thead ? [...thead.querySelectorAll('tr.act-row th')] : [];
     const colIdx = allThs.findIndex(th => th.dataset.activityId === activityId);
     if (colIdx > 0 && formulasRow.children[colIdx]) {
       const formula = formulasRow.children[colIdx].textContent.trim();

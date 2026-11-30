@@ -1279,6 +1279,26 @@ async function renderNotesGridNow() {
   _gridVal.clear();
   actDocs.forEach(d => { if (d.exists && isValDoc(d.data())) _gridVal.add(d.id); });
 
+  // Subcategories: les activitats de la mateixa subcategoria es mostren juntes (començant on hi ha la primera; la resta no es mou)
+  const subOf = d => (d.exists ? String(d.data().subcategoria || '').trim() : '');
+  const subKey = d => subOf(d).toLowerCase();
+  {
+    const order = [], seen = new Set();
+    actDocs.forEach(d => {
+      const k = subKey(d);
+      if (!k) { order.push(d); return; }
+      if (seen.has(k)) return;
+      seen.add(k);
+      actDocs.forEach(x => { if (subKey(x) === k) order.push(x); });
+    });
+    actDocs.splice(0, actDocs.length, ...order);
+    classActivities = actDocs.map(d => d.id);   // només l'ordre de visualització; no es desa enlloc
+  }
+  // Color de cada subcategoria: posició alfabètica entre les de la classe (estable encara que es moguin les columnes)
+  const _subKeys = [...new Set(actDocs.map(subKey).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ca'));
+  const subColor = k => _subKeys.indexOf(k) % 8;
+  const existingSubs = [...new Map(actDocs.filter(d => subOf(d)).map(d => [subKey(d), subOf(d)])).values()];
+
   // Capçalera activitats amb icona refresh i candau
   actDocs.forEach(adoc => {
     const id = adoc.id;
@@ -1292,6 +1312,7 @@ async function renderNotesGridNow() {
     spanName.className = 'act-name';
     spanName.textContent = name;
     thEl.dataset.activityId = id;
+    { const sk = subKey(adoc); if (sk) thEl.classList.add('sc-act', 'sc-' + subColor(sk)); }
 
    // Candau
 const lockIcon = document.createElement('span');
@@ -1395,6 +1416,7 @@ await renderNotesGrid();
       <button class="menu-btn opt-btn tooltip" type="button" aria-label="Opcions de l'activitat"><span class="dots-v" aria-hidden="true">⋮</span><span class="lbl">Opcions</span><span class="ic-dots" aria-hidden="true">⋯</span></button>
       <div class="menu hidden absolute right-0 mt-1 bg-white dark:bg-gray-800 border rounded shadow z-10">
         <button class="edit-btn px-3 py-1 w-full text-left hover:bg-gray-100 dark:hover:bg-gray-700">Editar</button>
+        <button class="subcat-btn px-3 py-1 w-full text-left hover:bg-gray-100 dark:hover:bg-gray-700">Subcategoria…</button>
         <button class="delete-btn px-3 py-1 w-full text-left hover:bg-gray-100 dark:hover:bg-gray-700">Eliminar</button>
         ${_gridVal.has(id) ? '' : '<button class="calc-btn px-3 py-1 w-full text-left hover:bg-gray-100 dark:hover:bg-gray-700">Càlcul</button>'}
         ${calculatedActs[id]?.calculated ? '<button class="recalc-btn px-3 py-1 w-full text-left hover:bg-gray-100 dark:hover:bg-gray-700">Recalcular fórmula</button>' : ''}
@@ -1470,6 +1492,20 @@ await renderNotesGrid();
 
     menuDiv.querySelector('.recalc-btn')?.addEventListener('click', () => { menu.classList.add('hidden'); recalcColumn(); });
 
+    menuDiv.querySelector('.subcat-btn').addEventListener('click', async () => {
+      menu.classList.add('hidden');
+      const cur = adoc.exists ? String(adoc.data().subcategoria || '') : '';
+      const val = await promptDialog('Nom de la subcategoria (buit per treure-la):', cur, { title: 'Subcategoria de «' + name + '»', placeholder: 'Ex.: Comprensió lectora', suggestions: existingSubs });
+      if (val === null) return;
+      try {
+        const v = String(val).trim();
+        // si ja existeix una subcategoria igual (sense mirar majúscules), s'adopta el seu nom per no crear-ne duplicades
+        const same = existingSubs.find(x => x.toLowerCase() === v.toLowerCase());
+        await db.collection('activitats').doc(id).update({ subcategoria: v ? (same || v) : firebase.firestore.FieldValue.delete() });
+        renderNotesGrid();
+      } catch (e) { notify('Error desant la subcategoria: ' + e.message); }
+    });
+
     menuDiv.querySelector('.clear-btn').addEventListener('click', async () => {
       if (!await confirmDialog(_gridVal.has(id) ? 'Segur que vols esborrar tots els lliuraments d’aquesta activitat?' : 'Segur que vols esborrar totes les notes d’aquesta activitat?')) return;
       try {
@@ -1501,6 +1537,24 @@ menuDiv.querySelector('.delete-btn').addEventListener('click', () => {
   });
 
   headRow.appendChild(th('Comentaris', 'text-center'));
+  headRow.classList.add('act-row');
+  if (actDocs.some(d => subOf(d))) {
+    // Fila superior amb el nom de cada subcategoria sobre les seves activitats
+    const g = document.createElement('tr'); g.className = 'grp-row';
+    g.appendChild(th(''));
+    for (let i = 0; i < actDocs.length;) {
+      const sc = subOf(actDocs[i]); let j = i + 1;
+      if (sc) while (j < actDocs.length && subKey(actDocs[j]) === subKey(actDocs[i])) j++;
+      const t = th(sc, 'text-center grp-th' + (sc ? ' sc-' + subColor(subKey(actDocs[i])) : ' grp-empty'));
+      t.colSpan = j - i; if (sc) { t.title = sc; t.setAttribute('translate', 'no'); }   // nom escrit pel professor: no es tradueix
+      g.appendChild(t); i = j;
+    }
+    g.appendChild(th(''));
+    notesThead.appendChild(g);
+    requestAnimationFrame(() => { const tb = document.getElementById('notesTable'); if (tb) tb.style.setProperty('--grp-h', g.offsetHeight + 'px'); });
+  } else {
+    const tb = document.getElementById('notesTable'); if (tb) tb.style.setProperty('--grp-h', '0px');
+  }
   notesThead.appendChild(headRow);
 
   enableActivityDrag();
@@ -2855,7 +2909,7 @@ async function evalFormulaAsync(formula, studentId){
 // ---------------- Helper per trobar nom alumne per ID ----------------
 /* ---------------- Drag & Drop per activitats ---------------- */
 function enableActivityDrag(){
-  const ths = notesThead.querySelectorAll('tr:first-child th');
+  const ths = notesThead.querySelectorAll('tr.act-row th');
   ths.forEach((thEl, idx)=>{
     if(idx === 0 || idx === ths.length-1) return; // No draggable: primera (Alumne) i última (Mitjana)
     
