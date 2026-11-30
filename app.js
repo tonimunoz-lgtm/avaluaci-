@@ -2141,11 +2141,23 @@ function setupFormulaValidation() {
   ['click', 'keyup', 'select', 'mouseup', 'touchend'].forEach(ev =>
     formulaField.addEventListener(ev, rememberCaret));
   ['paste', 'drop', 'cut'].forEach(ev => formulaField.addEventListener(ev, e => e.preventDefault()));
+  // Tot el text entra per insertAtCursor/deleteAtCursor (que mantenen el camp ocult amb els IDs sincronitzat).
+  // Qualsevol edició nativa (Supr, Ctrl+Z/Y, Enter, corrector...) canviava només el camp visible i el desquadrava.
+  formulaField.addEventListener('beforeinput', e => e.preventDefault());
+  // El caret real és la font de veritat: es recorda també quan canvia sense clic ni tecla (arrossegar i deixar anar fora del camp, etc.)
+  document.addEventListener('selectionchange', rememberCaret);
 
   formulaField.addEventListener('keydown', e => {
     if (e.key === 'Backspace') {
       e.preventDefault();
       deleteAtCursor();
+      return;
+    }
+    if (e.key === 'Delete') {   // esborra la selecció, o el token que hi ha DESPRÉS del cursor
+      e.preventDefault();
+      const [a, b] = getCaretRange();
+      if (b > a) deleteVisualRange(a, b);
+      else if (a < formulaField.value.length) deleteVisualRange(a, a + 1);
       return;
     }
     if (['+', '-', '*', '/', '(', ')'].includes(e.key)) {
@@ -2177,10 +2189,11 @@ function rememberCaret() {
 }
 function getCaretRange() {
   const len = formulaField.value.length;
-  if (document.activeElement === formulaField && formulaField.selectionStart != null && formulaField.selectionStart !== formulaField.selectionEnd)
+  const focused = document.activeElement === formulaField && formulaField.selectionStart != null;
+  if (focused && formulaField.selectionStart !== formulaField.selectionEnd)
     return [formulaField.selectionStart, formulaField.selectionEnd];
-  let p = _fCaret;
-  if (document.activeElement === formulaField && formulaField.selectionStart != null && _fCaret == null) p = formulaField.selectionStart;
+  // Amb el camp enfocat, el caret real mana; el recordat (_fCaret) només serveix quan s'ha perdut el focus (botons al mòbil)
+  let p = focused ? formulaField.selectionStart : _fCaret;
   if (p == null || p > len) p = len;
   return [p, p];
 }
@@ -2580,43 +2593,40 @@ function getSelectionLengthInHidden(visText, visStart, visEnd, hidValue) {
   return hidEnd - hidStart;
 }
 
-// 🔥 Borrar el último token al cursor (si és __ACT__id esborra tot el token)
-function deleteAtCursor() {
-  const start = getCaretRange()[0];
-  if (start > 0) {
-    const visText = formulaField.value;
-    const hidText = formulaFieldHidden ? formulaFieldHidden.value : '';
-    
-    // Trobar el token al final del visual (pot ser un nom d'activitat o un caràcter)
-    // Busquem si el text visual que acaba al cursor correspon a un nom d'activitat
-    let tokenToDeleteVis = 1; // per defecte 1 caràcter
-    let tokenToDeleteHid = 1;
-    
-    // Comprovar si el cursor acaba just després d'un nom d'activitat
-    const visBefore = visText.substring(0, start);
-    for (const [actId, actName] of Object.entries(_activityNameMap)) {
-      if (actName && visBefore.endsWith(actName)) {
-        tokenToDeleteVis = actName.length;
-        tokenToDeleteHid = `__ACT__${actId}`.length;
-        break;
-      }
-    }
-    
-    formulaField.value = visText.substring(0, start - tokenToDeleteVis) + visText.substring(start);
-    
-    if (formulaFieldHidden) {
-      const hidPos = getHiddenPosition(visBefore, hidText);
-      formulaFieldHidden.value = hidText.substring(0, hidPos - tokenToDeleteHid) + hidText.substring(hidPos);
-    }
-    
-    _fCaret = start - tokenToDeleteVis;
-    try { formulaField.setSelectionRange(_fCaret, _fCaret); } catch {}
-    formulaField.focus({ preventScroll: true });
-    try { formulaField.setSelectionRange(_fCaret, _fCaret); } catch {}
-    _fCaret = start - tokenToDeleteVis;
-    
-    validateFormula();
+// Tokens de la fórmula: cada __ACT__id (nom d'activitat al visual) o cada caràcter, amb la seva posició als dos camps.
+function formulaTokens() {
+  const hid = formulaFieldHidden ? formulaFieldHidden.value : '';
+  const out = []; let h = 0, v = 0;
+  while (h < hid.length) {
+    const m = hid.substring(h).match(/^__ACT__([a-zA-Z0-9_]+)/);
+    const raw = m ? m[0] : hid[h];
+    const vis = m ? (_activityNameMap[m[1]] || m[0]) : hid[h];
+    out.push({ hs: h, he: h + raw.length, vs: v, ve: v + vis.length });
+    h += raw.length; v += vis.length;
   }
+  return out;
+}
+// Esborra de la fórmula (als dos camps) tot token que toqui el tram visual [vs, ve): un nom d'activitat s'esborra sencer,
+// encara que el cursor estigui enmig del nom.
+function deleteVisualRange(vs, ve) {
+  const toks = formulaTokens().filter(t => t.ve > vs && t.vs < ve);
+  if (!toks.length) return;
+  const cVs = toks[0].vs, cVe = toks[toks.length - 1].ve, cHs = toks[0].hs, cHe = toks[toks.length - 1].he;
+  const vis = formulaField.value, hid = formulaFieldHidden ? formulaFieldHidden.value : '';
+  formulaField.value = vis.substring(0, cVs) + vis.substring(cVe);
+  if (formulaFieldHidden) formulaFieldHidden.value = hid.substring(0, cHs) + hid.substring(cHe);
+  _fCaret = cVs;
+  try { formulaField.setSelectionRange(_fCaret, _fCaret); } catch {}
+  formulaField.focus({ preventScroll: true });
+  try { formulaField.setSelectionRange(_fCaret, _fCaret); } catch {}
+  _fCaret = cVs;
+  validateFormula();
+}
+// Backspace: esborra la selecció, o el token anterior al cursor
+function deleteAtCursor() {
+  const [a, b] = getCaretRange();
+  if (b > a) deleteVisualRange(a, b);
+  else if (a > 0) deleteVisualRange(a - 1, a);
 }
 
 function buildActivityButtons(){
