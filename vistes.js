@@ -614,6 +614,13 @@ function fxActs(c, termId) {
   const ids = termId && t[termId] ? (t[termId].activities || []) : Object.values(t).flatMap(x => x.activities || []);
   return [...new Set(ids)].filter(a => !fxCalc(c)[a]?.calculated && !c.actVal?.[a]);
 }
+// Activitats calculades amb fórmula (nota final, mitjanes...): no entren a les comparacions ni a les mitjanes, però es mostren a part
+function fxCalcActs(c, termId) {
+  const t = c.terms || {};
+  const ids = termId && t[termId] ? (t[termId].activities || []).map(a => [a, termId]) : Object.entries(t).flatMap(([tid, x]) => (x.activities || []).map(a => [a, tid]));
+  const seen = new Set();
+  return ids.filter(([a]) => fxCalc(c)[a]?.calculated && !seen.has(a) && seen.add(a)).map(([a, tid]) => ({ id: a, tid, nom: c.actNames?.[a] || a }));
+}
 function fxClassAvg(c, a) { return avg((c.students || []).map(s => fxVal(c, s, a)).filter(v => v != null)); }
 
 function fxAnalyse(c, s, termId, subj) {
@@ -781,6 +788,11 @@ async function renderFitxa() {
       ${a.alerts.length ? `<ul class="fx-alerts">${a.alerts.map(x => `<li class="fx-a-${x.k}"><b>${FX_ICON[x.k]}</b><span><span translate="no">${esc(x.txt)}</span>${ACT[x.k] ? ` <button type="button" class="fx-a-btn" data-fxact="${ACT[x.k]}">${ACT[x.k] === 'grid' ? 'Obrir a la graella' : 'Crear comentari'}</button>` : ''}</span></li>`).join('')}</ul>` : `<p class="muted">${a.mean == null ? 'Encara no hi ha notes per analitzar.' : 'Res destacable en aquest període.'}</p>`}
     </div>`;
 
+  const calcActs = fxCalcActs(c, termSel);
+  const calcPanel = calcActs.length ? `<div class="panel"><h3>Notes calculades</h3><p class="muted">Resultat de les activitats amb fórmula${!termSel && multiTerm ? ' (de tots els períodes)' : ''} · no compten a les comparacions de dalt</p>
+    <div class="kpis fx-calc">${calcActs.map(x => { const v = fxVal(c, s, x.id), cl = fxClassAvg(c, x.id);
+      return `<div class="kpi ${v == null ? '' : 'tone-' + toneOf(v)}"><small translate="no">${esc(x.nom)}${!termSel && multiTerm ? ' · ' + esc(tn(x.tid)) : ''}</small><b>${v == null ? '–' : fmt(v)}</b>${cl != null ? `<em>classe ${fmt(cl)}</em>` : ''}</div>`; }).join('')}</div></div>` : '';
+
   root.innerHTML = `
     <div class="fx-top"><button type="button" id="fxBack" class="fx-back">← Tornar</button>${freshRow()}</div>
     <div class="panel fx-head">
@@ -797,6 +809,7 @@ async function renderFitxa() {
       ${kpi('Tendència', a.trend == null ? '–' : (a.trend >= 0.5 ? '↗ ' : a.trend <= -0.5 ? '↘ ' : '→ ') + sg(a.trend), trendSub, a.trend != null && a.trend <= -1 ? 'tone-red' : a.trend != null && a.trend >= 1 ? 'tone-green' : '')}
       ${kpi('Suspeses', `${a.failed} <small style="font-size:1rem">de ${a.done.length}</small>`, `${a.acts.length - a.done.length} sense nota`, a.failed ? 'tone-red' : '')}
     </div>
+    ${calcPanel}
     <div class="fx-two"><div>${chartPanels}</div><div>${alertsPanel}${comments}</div></div>
     <div class="panel"><h3>Detall</h3>${detail}</div>`;
   $('fxBack').addEventListener('click', () => {
