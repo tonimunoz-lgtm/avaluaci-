@@ -1274,6 +1274,7 @@ async function renderNotesGridNow() {
   if (!classDoc.exists) return;
   const classData = classDoc.data();
   const calculatedActs = classData.calculatedActivities || {};
+  _gridLocked.clear(); Object.entries(calculatedActs).forEach(([k, v]) => { if (v && v.locked) _gridLocked.add(k); });
 
   _gridVal.clear();
   actDocs.forEach(d => { if (d.exists && isValDoc(d.data())) _gridVal.add(d.id); });
@@ -1325,10 +1326,13 @@ await renderNotesGrid();
     lockIcon.title = newLockState ? 'Activitat bloquejada' : 'Activitat desbloquejada';
 
     // Estat de bloqueig real (si és calculada, també bloquejada)
+    newLockState ? _gridLocked.add(id) : _gridLocked.delete(id);
     const locked = newLockState || Boolean(calculatedActs[id]?.calculated);
 
     // Actualitzar inputs IMMEDIATAMENT (sense esperar un render complet)
     document.querySelectorAll(`tr[data-student-id]`).forEach(tr => {
+      const lb = tr.querySelector(`.lliu-btn[data-activity-id="${id}"]`);   // Lliurament: el candau també bloqueja el ✓/✗
+      if (lb) { lb.disabled = locked; lb.classList.toggle('blocked-cell', locked); }
       const input = tr.querySelector(`input[data-activity-id="${id}"]`);
       if (!input) return;
 
@@ -1745,11 +1749,14 @@ function buildLliuramentCell(td, tr, studentId, actId, studentData) {
     btn.setAttribute('aria-label', btn.title);
   };
   paint();
+  const isLocked = () => _gridLocked.has(actId);
+  if (isLocked()) { btn.disabled = true; btn.classList.add('blocked-cell'); }
   btn.addEventListener('click', async () => {
+    if (isLocked()) return;
     const prev = cur; cur = LLIU_NEXT[cur]; paint(); btn.disabled = true;
     try { await saveLliurament(studentId, actId, cur); }
     catch (e) { cur = prev; paint(); notify('Error guardant el lliurament: ' + e.message); }
-    finally { btn.disabled = false; renderAverages(); }
+    finally { btn.disabled = isLocked(); renderAverages(); }
   });
   btn.addEventListener('keydown', e => {
     const dir = e.key === 'ArrowDown' || e.key === 'Enter' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
@@ -1892,6 +1899,7 @@ let _activityNameMap = {}; // 🔥 mapa id -> nom per al camp visual de fórmule
 // (i el resultat és competencial). Les numèriques i les competencials no es barregen.
 const _actKind = new Map(); // id d'activitat -> true si és competencial
 const isValDoc = d => !!d && d.evaluationType === 'validation';
+const _gridLocked = new Set(); // activitats amb candau tancat a la graella actual
 const _gridVal = new Set(); // ids d'activitats de tipus Lliurament a la graella actual
 const isCompDoc = d => !!d && (d.evaluationType === 'competency' || d.isCompetency === true);
 let _calcTargetComp = false;
