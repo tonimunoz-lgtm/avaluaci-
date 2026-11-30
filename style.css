@@ -975,3 +975,6 @@ body #weightedInputs .w-pct input { width: 5.6rem !important; padding: .3rem .6r
 #notesTable thead tr.act-row th.sc-act { background: var(--sc-tint); border-top: 3px solid var(--sc-bd); }
 .dark #notesTable thead tr.grp-row th[class*="sc-"] { background: var(--sc-fg); color: var(--sc-bg); }
 .dark #notesTable thead tr.act-row th.sc-act { background: #1f2937; }
+#notesTable thead tr.grp-row th.grp-drag { cursor: grab; }
+#notesTable thead tr.grp-row th.grp-drag:active { cursor: grabbing; }
+#notesTable thead tr.grp-row th.grp-over { outline: 2px dashed var(--sc-fg, #6d28d9); outline-offset: -3px; }

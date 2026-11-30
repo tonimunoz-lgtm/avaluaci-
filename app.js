@@ -1546,7 +1546,7 @@ menuDiv.querySelector('.delete-btn').addEventListener('click', () => {
       const sc = subOf(actDocs[i]); let j = i + 1;
       if (sc) while (j < actDocs.length && subKey(actDocs[j]) === subKey(actDocs[i])) j++;
       const t = th(sc, 'text-center grp-th' + (sc ? ' sc-' + subColor(subKey(actDocs[i])) : ' grp-empty'));
-      t.colSpan = j - i; if (sc) { t.title = sc; t.setAttribute('translate', 'no'); }   // nom escrit pel professor: no es tradueix
+      t.colSpan = j - i; if (sc) { t.dataset.ids = actDocs.slice(i, j).map(d => d.id).join(','); t.title = sc; t.setAttribute('translate', 'no'); }   // nom escrit pel professor: no es tradueix
       g.appendChild(t); i = j;
     }
     g.appendChild(th(''));
@@ -2930,7 +2930,9 @@ function enableActivityDrag(){
     thEl.addEventListener('drop', e=>{
       e.preventDefault();
       thEl.classList.remove('border-dashed', 'border-2');
-      const fromIdx = Number(e.dataTransfer.getData('text/plain'));
+      const payload = e.dataTransfer.getData('text/plain');
+      if (payload.startsWith('G:')) { moveActivityBlock(payload.slice(2).split(','), thEl.dataset.activityId); return; }
+      const fromIdx = Number(payload);
       const toIdx = idx;
 
       if(fromIdx === toIdx) return;
@@ -2953,6 +2955,50 @@ function enableActivityDrag(){
       renderNotesGrid();
     });
   });
+
+  // Blocs de subcategoria: s'arrosseguen sencers des del nom del grup i es deixen sobre una activitat o un altre grup
+  notesThead.querySelectorAll('tr.grp-row th[data-ids]').forEach(g => {
+    const ids = g.dataset.ids.split(',');
+    g.setAttribute('draggable', true);
+    g.classList.add('grp-drag');
+    g.title = (g.title || g.textContent) + ' — arrossega per moure tot el bloc';
+    g.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', 'G:' + ids.join(',')); });
+    g.addEventListener('dragover', e => { e.preventDefault(); g.classList.add('grp-over'); });
+    g.addEventListener('dragleave', () => g.classList.remove('grp-over'));
+    g.addEventListener('drop', e => {
+      e.preventDefault(); g.classList.remove('grp-over');
+      const payload = e.dataTransfer.getData('text/plain');
+      if (payload.startsWith('G:')) moveActivityBlock(payload.slice(2).split(','), ids[0]);
+      else if (payload) {   // una activitat solta deixada sobre un grup: es posa abans o després del bloc sencer
+        const movedId = classActivities[Number(payload) - 1];
+        if (movedId && !ids.includes(movedId)) moveActivityBlock([movedId], ids[0]);
+      }
+    });
+  });
+}
+
+// Mou un bloc d'activitats (ids contigus) a la posició d'una activitat de destí; si el destí forma part d'una subcategoria, el bloc passa abans/després del grup sencer
+function moveActivityBlock(blockIds, targetId) {
+  if (!targetId || blockIds.includes(targetId)) return;
+  const arr = Array.from(classActivities);
+  const subs = new Map();
+  notesThead.querySelectorAll('tr.grp-row th[data-ids]').forEach(g => { const l = g.dataset.ids.split(','); l.forEach(i => subs.set(i, l)); });
+  const targetRange = subs.get(targetId) || [targetId];
+  if (targetRange.some(i => blockIds.includes(i))) return;
+  const fromPos = arr.indexOf(blockIds[0]), toPos = arr.indexOf(targetId);
+  if (fromPos < 0 || toPos < 0) return;
+  const rest = arr.filter(i => !blockIds.includes(i));
+  const insertAt = fromPos < toPos
+    ? rest.indexOf(targetRange[targetRange.length - 1]) + 1   // cap endavant: després del destí
+    : rest.indexOf(targetRange[0]);                            // cap enrere: abans del destí
+  rest.splice(insertAt, 0, ...blockIds);
+  classActivities = rest;
+  if (currentClassId) {
+    const path = `terms.${Terms.getActiveTerm()}.activities`;
+    db.collection('classes').doc(currentClassId).update({ [path]: classActivities })
+      .catch(e => { console.error('Error guardant ordre activitats', e); notify('No s\'ha pogut desar l\'ordre: ' + e.message); });
+  }
+  renderNotesGrid();
 }
 
 
