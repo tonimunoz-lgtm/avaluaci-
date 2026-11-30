@@ -2197,6 +2197,23 @@ function getCaretRange() {
   if (p == null || p > len) p = len;
   return [p, p];
 }
+// En canviar el valor per codi el navegador torna el camp al principi: tornem a centrar la vista on és el cursor
+let _measureCtx = null;
+function centerFormulaCaret() {
+  const f = formulaField;
+  const apply = () => {
+    if (!f || f.clientWidth === 0) return;
+    const cs = getComputedStyle(f);
+    _measureCtx = _measureCtx || document.createElement('canvas').getContext('2d');
+    _measureCtx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const pos = f.selectionStart ?? f.value.length;
+    const x = _measureCtx.measureText(f.value.substring(0, pos)).width + (parseFloat(cs.paddingLeft) || 0);
+    const max = Math.max(0, f.scrollWidth - f.clientWidth);
+    f.scrollLeft = Math.min(max, Math.max(0, x - f.clientWidth / 2));
+  };
+  apply();
+  requestAnimationFrame(apply);   // el navegador pot tornar a posar el scroll després de l'edició
+}
 function clearFormulaValidation() {
   if (formulaValidationDiv) formulaValidationDiv.innerHTML = '';
   if (formulaPreviewDiv) formulaPreviewDiv.classList.add('hidden');
@@ -2555,6 +2572,7 @@ function insertAtCursor(str, displayStr) {
   _fCaret = startVis + display.length;
   
   validateFormula();
+  centerFormulaCaret();
 }
 
 // Calcula la posició al camp ocult corresponent a un prefix del camp visual
@@ -2621,6 +2639,7 @@ function deleteVisualRange(vs, ve) {
   try { formulaField.setSelectionRange(_fCaret, _fCaret); } catch {}
   _fCaret = cVs;
   validateFormula();
+  centerFormulaCaret();
 }
 // Backspace: esborra la selecció, o el token anterior al cursor
 function deleteAtCursor() {
