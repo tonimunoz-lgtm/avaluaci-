@@ -193,8 +193,8 @@ export function scaleGrade(raw, maxPoints, comp, scaleComp) {
   if (raw === undefined || raw === null) return null;
   const max = Number(maxPoints);
   if (comp) {
-    // Si la nota de Classroom ja és 0–4 es respecta; si ve en punts (p. ex. sobre 10 o 100), el percentatge es porta a la
-    // franja de cada tram segons els trams configurats pel professor (comp-scale.js)
+    // Si la nota de Classroom ja és 0–4 es respecta; si ve en punts (p. ex. sobre 10 o 100), el percentatge es porta
+    // proporcionalment (10 = 4, comp-scale.js)
     const S = window.AvaluCompScale;
     const v = scaleComp && max > 0 ? (S ? S.tenToComp((raw / max) * 10) : (raw / max) * 4) : Number(raw);
     return Math.min(4, Math.round(v * 100) / 100);

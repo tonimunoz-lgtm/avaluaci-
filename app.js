@@ -1461,8 +1461,8 @@ await renderNotesGrid();
         ((c.weights && c.weights[id] !== undefined) || String(c.formula || '').includes(id)));
       if (dependents.length) { notify('No es pot canviar el tipus: hi ha activitats calculades que en depenen. Treu-la primer del càlcul.'); return; }
       const msg = toComp
-        ? `Convertir «${name}» a competencial? Les notes (0–10) es passaran a 0–4 segons els trams configurats (amb els trams per defecte: 5 → 2,00 · 7 → 2,50 · 9 → 3,00).`
-        : `Convertir «${name}» a numèrica? Les notes (0–4) es passaran a 0–10 segons els trams configurats (amb els trams per defecte: 2 → 5 · 2,5 → 7 · 3 → 9).`;
+        ? `Convertir «${name}» a competencial? Les notes (0–10) es passaran a 0–4 proporcionalment: 10 = 4 i 0 = 0 (per exemple 7 → 2,8).`
+        : `Convertir «${name}» a numèrica? Les notes (0–4) es passaran a 0–10 proporcionalment: 4 = 10 i 0 = 0 (per exemple 2,8 → 7).`;
       if (!await confirmDialog(msg)) return;
       try {
         const sdocs = await Promise.all(classStudents.map(sid => db.collection('alumnes').doc(sid).get()));
@@ -1472,7 +1472,7 @@ await renderNotesGrid();
           const v = (sd.data().notes || {})[id];
           if (v === undefined || v === null || v === '' || isNaN(Number(v))) return;
           const n = Number(v);
-          const S = window.AvaluCompScale;   // conversió segons els trams configurats
+          const S = window.AvaluCompScale;   // conversió lineal exacta (10 = 4)
           const nv = toComp ? Math.min(4, Math.round((S ? S.tenToComp(n) : n * 0.4) * 100) / 100) : Math.min(10, Math.round((S ? S.compToTen(n) : n * 2.5) * 10) / 10);
           upd.push([sd.ref, { [`notes.${id}`]: nv }]);
         });
