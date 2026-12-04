@@ -580,6 +580,16 @@ async function renderRiskCard(keepOpen = false) {
   finally { _riskBusy = false; }
 }
 
+// En desar els trams competencials: recalcula al moment el que es veu (les notes són en brut, no cal rellegir Firestore)
+window.addEventListener('comp-trams-changed', () => {
+  _riskAt = 0; _riskData = null;
+  const vis = id => $(id) && !$(id).classList.contains('hidden');
+  try { renderRiskCard(true); } catch {}
+  if (vis('screen-alumne')) renderFitxa();
+  else if (vis('screen-informes')) renderInformes();
+  else if (vis('screen-alumnes')) renderAlumnes();
+  else if (_tab === 'resum' && vis('screen-class')) renderResum();
+});
 window.addEventListener('avalu-config', () => { _riskAt = 0; _riskData = null; renderRiskCard(); });
 // En canviar de compte no s'ha de reutilitzar res de l'usuari anterior
 firebase.auth().onAuthStateChanged(() => { _riskData = null; _cache = null; });

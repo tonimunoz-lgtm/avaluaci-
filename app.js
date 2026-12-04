@@ -1836,6 +1836,7 @@ function applyCellColor(inputEl){
 }
 
 // 🔥 CORRECCIÓN EN renderAverages() - Ignorar columna de comentarios
+window.addEventListener('comp-trams-changed', () => { try { if (typeof currentClassId !== 'undefined' && currentClassId) renderAverages(); } catch {} });
 window.addEventListener('avalu-config', () => { try { if (typeof currentClassId !== 'undefined' && currentClassId) renderAverages(); } catch {} });
 function renderAverages(){
   // Actualitzar mitjanes alumnes

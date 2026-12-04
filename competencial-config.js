@@ -79,6 +79,7 @@ async function saveTrams(trams) {
     await _db.collection('professors').doc(_professorUID).update({ competencyTrams: trams });
     _trams = trams;
     window.AvaluCompScale?.set(trams);
+    window.dispatchEvent(new CustomEvent('comp-trams-changed'));   // Informes, Resum, risc, fitxa i mitjanes es recalculen al moment
     // Invalida cache de notes mostrades
     document.querySelectorAll('[data-comp-display="true"]').forEach(el => {
       const val = parseFloat(el.dataset.numericVal);
