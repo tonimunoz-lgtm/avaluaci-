@@ -24,6 +24,7 @@ async function loadAll(force) {
   if (!uid) return [];
   const prof = await db().collection('professors').doc(uid).get();
   const ids = prof.exists ? (prof.data().classes || []) : [];
+  if (prof.exists) window.AvaluCompScale?.set(prof.data().competencyTrams);   // trams NA/AS/AN/AE del professor (sense cap lectura extra)
   const classes = (await Promise.all(ids.map(id => db().collection('classes').doc(id).get())))
     .filter(d => d.exists).map(d => ({ id: d.id, ...d.data() }));
   await Promise.all(classes.map(async c => {
@@ -115,7 +116,7 @@ function analyse(c, termId) {
   const actIds = (termId && terms[termId] ? (terms[termId].activities || [])
     : [...new Set(Object.values(terms).flatMap(t => t.activities || []))]).filter(a => !calc[a]?.calculated && !c.actVal?.[a]);
   const rows = (c.students || []).map(s => {
-    const vals = actIds.map(a => num((s.notes || {})[a]));
+    const vals = actIds.map(a => fxVal(c, s, a));   // competencials (0–4) passades a 0–10 segons els trams configurats
     const done = vals.filter(v => v != null);
     return {
       id: s.id, nom: s.nom || '?', email: s.email || '',
@@ -606,8 +607,8 @@ function fxSubjectMode(c) {
   return /tutor|seguiment/i.test(c.nom || '');
 }
 
-const fxScale = (c, a) => c.actComp?.[a] ? 2.5 : 1;
-const fxVal = (c, s, a) => { const v = num((s.notes || {})[a]); return v == null ? null : v * fxScale(c, a); };
+// Les activitats competencials (0–4) es porten a 0–10 amb l'escala configurada (comp-scale.js): cada tram NA/AS/AN/AE cau a la seva franja de color
+const fxVal = (c, s, a) => { const v = num((s.notes || {})[a]); return v == null ? null : (c.actComp?.[a] && window.AvaluCompScale ? window.AvaluCompScale.compToTen(v) : v); };
 const fxCalc = c => c.calculatedActivities || {};
 function fxActs(c, termId) {
   const t = c.terms || {};

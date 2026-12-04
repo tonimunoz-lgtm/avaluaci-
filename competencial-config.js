@@ -65,6 +65,7 @@ async function loadTrams() {
   try {
     const doc = await _db.collection('professors').doc(_professorUID).get();
     const saved = doc.exists ? doc.data().competencyTrams : null;
+    window.AvaluCompScale?.set(saved);
     return saved || { ...DEFAULT_TRAMS };
   } catch (e) {
     console.error('Error carregant trams:', e);
@@ -77,6 +78,7 @@ async function saveTrams(trams) {
   try {
     await _db.collection('professors').doc(_professorUID).update({ competencyTrams: trams });
     _trams = trams;
+    window.AvaluCompScale?.set(trams);
     // Invalida cache de notes mostrades
     document.querySelectorAll('[data-comp-display="true"]').forEach(el => {
       const val = parseFloat(el.dataset.numericVal);

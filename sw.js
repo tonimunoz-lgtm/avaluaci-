@@ -1,5 +1,5 @@
 // sw.js — Service Worker per a AvaluApp
-const CACHE_NAME = 'avaluapp-v15-icones';
+const CACHE_NAME = 'avaluapp-v16-trams';
 
 // Fitxers principals a cachear per funcionar offline
 const STATIC_ASSETS = [
@@ -8,6 +8,7 @@ const STATIC_ASSETS = [
   '/style.css',
   '/app.js',
   '/html-utils.js',
+  '/comp-scale.js',
   '/formula-engine.js',
   '/classroom.js',
   '/classroom-ui.js',
