@@ -13,5 +13,11 @@
 
   const compToTen = v => clamp(Number(v), 0, 4) * 2.5;   // 0–4 → 0–10
   const tenToComp = x => clamp(Number(x), 0, 10) * 0.4;  // 0–10 → 0–4
-  window.AvaluCompScale = { set: t => { if (valid(t)) _t = t; }, get: trams, compToTen, tenToComp, DEFAULT };
+  // Assoliment (NA/AS/AN/AE) d'una nota 0–4 segons els trams configurats: [min,max), l'últim tram inclou el màxim
+  const level = v => {
+    v = Number(v); if (!isFinite(v)) return null; const T = trams();
+    for (let i = 0; i < 4; i++) { const r = T[ORDER[i]]; if (v >= r.min && (v < r.max || i === 3)) return ORDER[i]; }
+    return v < T.NA.min ? 'NA' : 'AE';
+  };
+  window.AvaluCompScale = { level, set: t => { if (valid(t)) _t = t; }, get: trams, compToTen, tenToComp, DEFAULT };
 })();

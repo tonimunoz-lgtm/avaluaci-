@@ -620,6 +620,9 @@ function fxSubjectMode(c) {
 // Les activitats competencials (0–4) es porten a 0–10 amb l'escala configurada (comp-scale.js): cada tram NA/AS/AN/AE cau a la seva franja de color
 const fxVal = (c, s, a) => { const v = num((s.notes || {})[a]); return v == null ? null : (c.actComp?.[a] && window.AvaluCompScale ? window.AvaluCompScale.compToTen(v) : v); };
 const fxCalc = c => c.calculatedActivities || {};
+// Assoliment (NA/AS/AN/AE, segons els trams configurats) d'una activitat competencial o calculada competencial; '' si no ho és
+const fxLv = (c, s, a) => { const v = num((s.notes || {})[a]); return v != null && c.actComp?.[a] && window.AvaluCompScale ? window.AvaluCompScale.level(v) : null; };
+const lvTag = l => l ? ` <span class="comp-lv comp-${l}" translate="no">${l}</span>` : '';
 function fxActs(c, termId) {
   const t = c.terms || {};
   const ids = termId && t[termId] ? (t[termId].activities || []) : Object.values(t).flatMap(x => x.activities || []);
@@ -638,7 +641,7 @@ function fxAnalyse(c, s, termId, subj) {
   const actTerm = {};
   Object.entries(c.terms || {}).forEach(([tid, t]) => (t.activities || []).forEach(a => { if (!actTerm[a]) actTerm[a] = tid; }));
   const acts = fxActs(c, termId).map(id => ({
-    id, tid: actTerm[id] || '', nom: c.actNames?.[id] || id, v: fxVal(c, s, id), cls: fxClassAvg(c, id),
+    id, tid: actTerm[id] || '', nom: c.actNames?.[id] || id, v: fxVal(c, s, id), lv: fxLv(c, s, id), cls: fxClassAvg(c, id),
     n: (c.students || []).filter(x => fxVal(c, x, id) != null).length
   }));
   const done = acts.filter(a => a.v != null);
@@ -684,7 +687,7 @@ function fxAnalyse(c, s, termId, subj) {
     Object.entries(c.terms || {}).forEach(([tid, t]) => fxActs(c, tid).forEach(a => {
       const k = (c.actNames?.[a] || a).trim().toLowerCase();
       const r = byName.get(k) || { nom: c.actNames?.[a] || a, per: {} };
-      r.per[tid] = { v: fxVal(c, s, a), cls: fxClassAvg(c, a) }; byName.set(k, r);
+      r.per[tid] = { v: fxVal(c, s, a), lv: fxLv(c, s, a), cls: fxClassAvg(c, a) }; byName.set(k, r);
     }));
     matrix = [...byName.values()];
   }
@@ -764,17 +767,17 @@ async function renderFitxa() {
   let showPos = false; try { showPos = localStorage.getItem('avaluapp.fx.pos') === '1'; } catch {}
   const pos = showPos ? fxRank(c, s, termSel) : null;
   const last = a.done[a.done.length - 1], prev = a.done[a.done.length - 2];
-  const lastTxt = last ? `Última nota: <span translate="no">${esc(last.nom)}</span> ${fmt(last.v)}${prev ? ` (${sg(last.v - prev.v)} respecte de l'anterior)` : ''}` : '';
+  const lastTxt = last ? `Última nota: <span translate="no">${esc(last.nom)}</span> ${fmt(last.v)}${lvTag(last.lv)}${prev ? ` (${sg(last.v - prev.v)} respecte de l'anterior)` : ''}` : '';
   const trendSub = a.trendSrc === 'terms' ? 'darrer període → anterior' : a.trendSrc === 'series' ? 'primera meitat → segona meitat' : 'calen 3 notes o 2 períodes';
 
   // ---- taula única de detall
   let detail = '';
   const multiTerm = Object.keys(c.terms || {}).length > 1;
-  const rowAct = x => `<tr><td class="l" translate="no">${esc(x.nom)}</td><td>${x.v == null ? '–' : `<span class="pill t-${toneOf(x.v)}">${fmt(x.v)}</span>`}</td><td>${fmt(x.cls)}</td><td>${x.v != null && x.cls != null ? sg(x.v - x.cls) : '–'}</td></tr>`;
+  const rowAct = x => `<tr><td class="l" translate="no">${esc(x.nom)}</td><td>${x.v == null ? '–' : `<span class="pill t-${toneOf(x.v)}">${fmt(x.v)}</span>${lvTag(x.lv)}`}</td><td>${fmt(x.cls)}</td><td>${x.v != null && x.cls != null ? sg(x.v - x.cls) : '–'}</td></tr>`;
   if (subj && multiTerm && a.matrix.length) {
     const ids = Object.keys(c.terms);
     detail = `<p class="muted">Fletxa = canvi respecte del període anterior · gris = mitjana de la classe</p><div class="tbl-wrap"><table class="rep-table"><thead><tr><th class="l">Matèria</th>${ids.map(id => `<th translate="no">${esc(tn(id))}</th>`).join('')}</tr></thead><tbody>
-      ${a.matrix.map(r => { let pv = null; return `<tr><td class="l" translate="no">${esc(r.nom)}</td>${ids.map(id => { const x = r.per[id]; const v = x?.v ?? null; const ar = v != null && pv != null ? (v - pv >= 1 ? ' ↗' : pv - v >= 1 ? ' ↘' : '') : ''; if (v != null) pv = v; return `<td>${v == null ? '–' : `<span class="pill t-${toneOf(v)}">${fmt(v)}</span>${ar}`}${x?.cls != null ? `<small class="fx-cl"> ${fmt(x.cls)}</small>` : ''}</td>`; }).join('')}</tr>`; }).join('')}
+      ${a.matrix.map(r => { let pv = null; return `<tr><td class="l" translate="no">${esc(r.nom)}</td>${ids.map(id => { const x = r.per[id]; const v = x?.v ?? null; const ar = v != null && pv != null ? (v - pv >= 1 ? ' ↗' : pv - v >= 1 ? ' ↘' : '') : ''; if (v != null) pv = v; return `<td>${v == null ? '–' : `<span class="pill t-${toneOf(v)}">${fmt(v)}</span>${lvTag(x?.lv)}${ar}`}${x?.cls != null ? `<small class="fx-cl"> ${fmt(x.cls)}</small>` : ''}</td>`; }).join('')}</tr>`; }).join('')}
       <tr class="fx-sum"><td class="l"><b>Mitjana</b></td>${ids.map(id => { const t = a.terms.find(q => q.id === id); return `<td>${t?.avg == null ? '–' : `<span class="pill t-${toneOf(t.avg)}">${fmt(t.avg)}</span>`}${t?.cls != null ? `<small class="fx-cl"> ${fmt(t.cls)}</small>` : ''}</td>`; }).join('')}</tr></tbody></table></div>`;
   } else if (!termSel && multiTerm && a.acts.length) {
     detail = `<div class="tbl-wrap"><table class="rep-table"><thead><tr><th class="l">Activitat</th><th>Nota</th><th>Classe</th><th>Diferència</th></tr></thead><tbody>
@@ -802,7 +805,7 @@ async function renderFitxa() {
   const calcActs = fxCalcActs(c, termSel);
   const calcPanel = calcActs.length ? `<div class="panel"><h3>Notes calculades</h3><p class="muted">Resultat de les activitats amb fórmula${!termSel && multiTerm ? ' (de tots els períodes)' : ''} · no compten a les comparacions de dalt</p>
     <div class="kpis fx-calc">${calcActs.map(x => { const v = fxVal(c, s, x.id), cl = fxClassAvg(c, x.id);
-      return `<div class="kpi ${v == null ? '' : 'tone-' + toneOf(v)}"><small translate="no">${esc(x.nom)}${!termSel && multiTerm ? ' · ' + esc(tn(x.tid)) : ''}</small><b>${v == null ? '–' : fmt(v)}</b>${cl != null ? `<em>classe ${fmt(cl)}</em>` : ''}</div>`; }).join('')}</div></div>` : '';
+      return `<div class="kpi ${v == null ? '' : 'tone-' + toneOf(v)}"><small translate="no">${esc(x.nom)}${!termSel && multiTerm ? ' · ' + esc(tn(x.tid)) : ''}</small><b>${v == null ? '–' : fmt(v)}${lvTag(fxLv(c, s, x.id))}</b>${cl != null ? `<em>classe ${fmt(cl)}</em>` : ''}</div>`; }).join('')}</div></div>` : '';
 
   root.innerHTML = `
     <div class="fx-top"><button type="button" id="fxBack" class="fx-back">← Tornar</button>${freshRow()}</div>

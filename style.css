@@ -980,3 +980,8 @@ body #weightedInputs .w-pct input { width: 5.6rem !important; padding: .3rem .6r
 #notesTable thead tr.grp-row th.grp-over { outline: 2px dashed var(--sc-fg, #6d28d9); outline-offset: -3px; }
 /* Fitxa alumne: notes calculades (nota final, mitjanes amb fórmula) */
 .fx-calc { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); margin: .6rem 0 0; }
+
+/* Assoliment competencial (NA/AS/AN/AE) al costat de la nota a la fitxa */
+.comp-lv { display: inline-block; margin-left: .35rem; padding: .1rem .45rem; border-radius: 6px; font-size: .72rem; font-weight: 800; letter-spacing: .02em; vertical-align: middle; }
+.comp-NA { background: #ef4444; color: #fff; } .comp-AS { background: #f97316; color: #fff; }
+.comp-AN { background: #eab308; color: #000; } .comp-AE { background: #22c55e; color: #fff; }
