@@ -1785,14 +1785,15 @@ function saveNote(studentId, activityId, value, dec = 10){
 // Lliurament (✓ / ✗ / buit): camp separat de les notes perquè no entri mai en cap càlcul
 function saveLliurament(studentId, activityId, value) {
   const upd = {};
-  upd[`lliuraments.${activityId}`] = (value === 'ok' || value === 'no') ? value : firebase.firestore.FieldValue.delete();
+  upd[`lliuraments.${activityId}`] = (value === 'ok' || value === 'reg' || value === 'no') ? value : firebase.firestore.FieldValue.delete();
   return db.collection('alumnes').doc(studentId).update(upd).catch(e => { showSaveError(e); throw e; });
 }
-const LLIU_NEXT = { '': 'ok', ok: 'no', no: '' };
-const LLIU_ICON = { ok: '✓', no: '✗', '': '' };
+// Cicle: buit → ✓ lliurat → ◐ regular (lliurat a mitges / amb mancances) → ✗ no lliurat → buit
+const LLIU_NEXT = { '': 'ok', ok: 'reg', reg: 'no', no: '' };
+const LLIU_ICON = { ok: '✓', reg: '◐', no: '✗', '': '' };
 function buildLliuramentCell(td, tr, studentId, actId, studentData) {
   let cur = (studentData.lliuraments && studentData.lliuraments[actId]) || '';
-  if (cur !== 'ok' && cur !== 'no') cur = '';
+  if (cur !== 'ok' && cur !== 'reg' && cur !== 'no') cur = '';
   const hid = document.createElement('input'); // manté els índexs de columna de les mitjanes; sempre buit
   hid.type = 'hidden'; hid.className = 'lliu-input'; hid.value = '';
   const btn = document.createElement('button');
@@ -1800,7 +1801,7 @@ function buildLliuramentCell(td, tr, studentId, actId, studentData) {
   btn.className = 'lliu-btn';
   const paint = () => {
     btn.dataset.lliu = cur; btn.textContent = LLIU_ICON[cur];
-    btn.title = cur === 'ok' ? 'Lliurat' : cur === 'no' ? 'No lliurat' : 'Sense marcar (clic per canviar)';
+    btn.title = cur === 'ok' ? 'Lliurat' : cur === 'reg' ? 'Regular' : cur === 'no' ? 'No lliurat' : 'Sense marcar (clic per canviar)';
     btn.setAttribute('aria-label', btn.title);
   };
   paint();
@@ -3237,7 +3238,7 @@ async function exportExcel(){
         const aid = adoc.id;
         if (adoc.exists && isValDoc(adoc.data())) { // Lliurament: ✓/✗, mai a la mitjana
           const l = (sdoc.exists ? (sdoc.data().lliuraments || {})[aid] : '');
-          row.push(l === 'ok' ? '✓' : l === 'no' ? '✗' : '');
+          row.push(l === 'ok' ? '✓' : l === 'reg' ? '◐' : l === 'no' ? '✗' : '');
           return;
         }
         const val = (notes[aid] !== undefined) ? Number(notes[aid]) : '';
@@ -3290,7 +3291,7 @@ async function formatStudentNotesForEmail(studentId) {
 
     if (isVal) {
       const l = (data.lliuraments || {})[actId];
-      if (l === 'ok' || l === 'no') lines.push(`${actName}: ${l === 'ok' ? 'Lliurat' : 'No lliurat'}`);
+      if (l === 'ok' || l === 'reg' || l === 'no') lines.push(`${actName}: ${l === 'ok' ? 'Lliurat' : l === 'reg' ? 'Regular' : 'No lliurat'}`);
       continue;
     }
     const val = notes[actId] ?? '';

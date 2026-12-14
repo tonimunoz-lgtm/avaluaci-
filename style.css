@@ -946,10 +946,12 @@ body #weightedInputs .w-pct input { width: 5.6rem !important; padding: .3rem .6r
 .lliu-btn:active { transform: scale(.94); }
 .lliu-btn:focus-visible { outline: 2px solid #6366f1; outline-offset: 1px; }
 .lliu-btn[data-lliu="ok"] { background: #dcfce7; border-color: #22c55e; color: #15803d; }
+.lliu-btn[data-lliu="reg"] { background: #ffedd5; border-color: #f97316; color: #c2410c; }
 .lliu-btn[data-lliu="no"] { background: #fee2e2; border-color: #ef4444; color: #b91c1c; }
 .lliu-btn:disabled { opacity: .6; cursor: wait; }
 .dark .lliu-btn { background: #1f2937; border-color: #4b5563; }
 .dark .lliu-btn[data-lliu="ok"] { background: #14532d; color: #bbf7d0; }
+.dark .lliu-btn[data-lliu="reg"] { background: #7c2d12; color: #fed7aa; }
 .dark .lliu-btn[data-lliu="no"] { background: #7f1d1d; color: #fecaca; }
 
 /* Subcategories: fila de grup sobre les activitats */
