@@ -1801,7 +1801,7 @@ function buildLliuramentCell(td, tr, studentId, actId, studentData) {
   btn.className = 'lliu-btn';
   const paint = () => {
     btn.dataset.lliu = cur; btn.textContent = LLIU_ICON[cur];
-    btn.title = cur === 'ok' ? 'Lliurat' : cur === 'reg' ? 'Regular' : cur === 'no' ? 'No lliurat' : 'Sense marcar (clic per canviar)';
+    btn.title = cur === 'ok' ? 'Lliurat' : cur === 'reg' ? 'Tasca inacabada' : cur === 'no' ? 'No lliurat' : 'Sense marcar (clic per canviar)';
     btn.setAttribute('aria-label', btn.title);
   };
   paint();
@@ -3291,7 +3291,7 @@ async function formatStudentNotesForEmail(studentId) {
 
     if (isVal) {
       const l = (data.lliuraments || {})[actId];
-      if (l === 'ok' || l === 'reg' || l === 'no') lines.push(`${actName}: ${l === 'ok' ? 'Lliurat' : l === 'reg' ? 'Regular' : 'No lliurat'}`);
+      if (l === 'ok' || l === 'reg' || l === 'no') lines.push(`${actName}: ${l === 'ok' ? 'Lliurat' : l === 'reg' ? 'Tasca inacabada' : 'No lliurat'}`);
       continue;
     }
     const val = notes[actId] ?? '';
